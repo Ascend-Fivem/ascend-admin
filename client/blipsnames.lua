@@ -1,4 +1,4 @@
-Ascend = exports['ascend-core']:GetCoreObject()
+Ascend = exports['ascend-base']:GetCoreObject()
 local ShowBlips = false
 local ShowNames = false
 local NetCheck1 = false
