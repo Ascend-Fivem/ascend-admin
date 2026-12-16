@@ -1,6 +1,6 @@
 -- Variables
-local Ascend = exports['ascend-core']:GetCoreObject({ 'Functions', 'Commands' })
-local sharedWeapons = exports['ascend-core']:GetShared('Weapons')
+local Ascend = exports['ascend-base']:GetCoreObject({ 'Functions', 'Commands' })
+local sharedWeapons = exports['ascend-base']:GetShared('Weapons')
 local frozen = false
 local permissions = {
     ['kill'] = 'admin',
@@ -281,7 +281,7 @@ end)
 RegisterNetEvent('ascend-admin:server:SaveCar', function(mods, vehicle, _, plate)
     local src = source
     if Ascend.Functions.HasPermission(src, 'admin') or IsPlayerAceAllowed(src, 'command') then
-        local Player = exports['ascend-core']:GetPlayer(src)
+        local Player = exports['ascend-base']:GetPlayer(src)
         local result = MySQL.query.await('SELECT plate FROM player_vehicles WHERE plate = ?', { plate })
         if result[1] == nil then
             MySQL.insert('INSERT INTO player_vehicles (license, citizenid, vehicle, hash, mods, plate, state) VALUES (?, ?, ?, ?, ?, ?, ?)', {
@@ -350,7 +350,7 @@ end, 'admin')
 Ascend.Commands.Add('report', Lang:t('info.admin_report'), { { name = 'message', help = 'Message' } }, true, function(source, args)
     local src = source
     local msg = table.concat(args, ' ')
-    local Player = exports['ascend-core']:GetPlayer(source)
+    local Player = exports['ascend-base']:GetPlayer(source)
     TriggerClientEvent('ascend-admin:client:SendReport', -1, GetPlayerName(src), src, msg)
     TriggerEvent('ascend-log:server:CreateLog', 'report', 'Report', 'green', '**' .. GetPlayerName(source) .. '** (CitizenID: ' .. Player.PlayerData.citizenid .. ' | ID: ' .. source .. ') **Report:** ' .. msg, false)
 end)
@@ -385,8 +385,8 @@ Ascend.Commands.Add('givenuifocus', Lang:t('commands.nui_focus'), { { name = 'id
 end, 'admin')
 
 Ascend.Commands.Add('warn', Lang:t('commands.warn_a_player'), { { name = 'ID', help = 'Player' }, { name = 'Reason', help = 'Mention a reason' } }, true, function(source, args)
-    local targetPlayer = exports['ascend-core']:GetPlayer(tonumber(args[1]))
-    local senderPlayer = exports['ascend-core']:GetPlayer(source)
+    local targetPlayer = exports['ascend-base']:GetPlayer(tonumber(args[1]))
+    local senderPlayer = exports['ascend-base']:GetPlayer(source)
     table.remove(args, 1)
     local msg = table.concat(args, ' ')
     local warnId = 'WARN-' .. math.random(1111, 9999)
@@ -406,22 +406,22 @@ end, 'admin')
 
 Ascend.Commands.Add('checkwarns', Lang:t('commands.check_player_warning'), { { name = 'id', help = 'Player' }, { name = 'Warning', help = 'Number of warning, (1, 2 or 3 etc..)' } }, false, function(source, args)
     if args[2] == nil then
-        local targetPlayer = exports['ascend-core']:GetPlayer(tonumber(args[1]))
+        local targetPlayer = exports['ascend-base']:GetPlayer(tonumber(args[1]))
         local result = MySQL.query.await('SELECT * FROM player_warns WHERE targetIdentifier = ?', { targetPlayer.PlayerData.license })
         TriggerClientEvent('chat:addMessage', source, 'SYSTEM', 'warning', targetPlayer.PlayerData.name .. ' has ' .. tablelength(result) .. ' warnings!')
     else
-        local targetPlayer = exports['ascend-core']:GetPlayer(tonumber(args[1]))
+        local targetPlayer = exports['ascend-base']:GetPlayer(tonumber(args[1]))
         local warnings = MySQL.query.await('SELECT * FROM player_warns WHERE targetIdentifier = ?', { targetPlayer.PlayerData.license })
         local selectedWarning = tonumber(args[2])
         if warnings[selectedWarning] ~= nil then
-            local sender = exports['ascend-core']:GetPlayer(warnings[selectedWarning].senderIdentifier)
+            local sender = exports['ascend-base']:GetPlayer(warnings[selectedWarning].senderIdentifier)
             TriggerClientEvent('chat:addMessage', source, 'SYSTEM', 'warning', targetPlayer.PlayerData.name .. ' has been warned by ' .. sender.PlayerData.name .. ', Reason: ' .. warnings[selectedWarning].reason)
         end
     end
 end, 'admin')
 
 Ascend.Commands.Add('delwarn', Lang:t('commands.delete_player_warning'), { { name = 'id', help = 'Player' }, { name = 'Warning', help = 'Number of warning, (1, 2 or 3 etc..)' } }, true, function(source, args)
-    local targetPlayer = exports['ascend-core']:GetPlayer(tonumber(args[1]))
+    local targetPlayer = exports['ascend-base']:GetPlayer(tonumber(args[1]))
     local warnings = MySQL.query.await('SELECT * FROM player_warns WHERE targetIdentifier = ?', { targetPlayer.PlayerData.license })
     local selectedWarning = tonumber(args[2])
     if warnings[selectedWarning] ~= nil then
@@ -435,7 +435,7 @@ Ascend.Commands.Add('reportr', Lang:t('commands.reply_to_report'), { { name = 'i
     local playerId = tonumber(args[1])
     table.remove(args, 1)
     local msg = table.concat(args, ' ')
-    local OtherPlayer = exports['ascend-core']:GetPlayer(playerId)
+    local OtherPlayer = exports['ascend-base']:GetPlayer(playerId)
     if msg == '' then return end
     if not OtherPlayer then return TriggerClientEvent('Ascend:Notify', src, 'Player is not online', 'error') end
     if not Ascend.Functions.HasPermission(src, 'admin') or IsPlayerAceAllowed(src, 'command') ~= 1 then return end
@@ -460,7 +460,7 @@ Ascend.Commands.Add('setmodel', Lang:t('commands.change_ped_model'), { { name = 
         if target == nil then
             TriggerClientEvent('ascend-admin:client:SetModel', source, tostring(model))
         else
-            local Trgt = exports['ascend-core']:GetPlayer(target)
+            local Trgt = exports['ascend-base']:GetPlayer(target)
             if Trgt ~= nil then
                 TriggerClientEvent('ascend-admin:client:SetModel', target, tostring(model))
             else
