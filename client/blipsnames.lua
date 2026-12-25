@@ -1,6 +1,4 @@
 Ascend = exports['ascend-base']:GetCoreObject()
-local ShowBlips = false
-local ShowNames = false
 local NetCheck1 = false
 local NetCheck2 = false
 
@@ -13,39 +11,46 @@ CreateThread(function()
     end
 end)
 
+function ToggleBlips()
+    SetToggle('blips', not Toggles.blips)
+    if Toggles.blips then
+        NetCheck1 = true
+        Ascend.Functions.Notify(Lang:t('success.blips_activated'), 'success')
+    else
+        Ascend.Functions.Notify(Lang:t('error.blips_deactivated'), 'error')
+    end
+end
+
+function ToggleNames()
+    SetToggle('nametags', not Toggles.nametags)
+    if Toggles.nametags then
+        NetCheck2 = true
+        Ascend.Functions.Notify(Lang:t('success.names_activated'), 'success')
+    else
+        Ascend.Functions.Notify(Lang:t('error.names_deactivated'), 'error')
+    end
+end
+
 RegisterNetEvent('ascend-admin:client:toggleBlips', function()
     Ascend.Functions.TriggerCallback('ascend-admin:isAdmin', function(isAdmin)
         if not isAdmin then return end
-        if not ShowBlips then
-            ShowBlips = true
-            NetCheck1 = true
-            Ascend.Functions.Notify(Lang:t('success.blips_activated'), 'success')
-        else
-            ShowBlips = false
-            Ascend.Functions.Notify(Lang:t('error.blips_deactivated'), 'error')
-        end
+        ToggleBlips()
     end)
 end)
 
 RegisterNetEvent('ascend-admin:client:toggleNames', function()
     Ascend.Functions.TriggerCallback('ascend-admin:isAdmin', function(isAdmin)
         if not isAdmin then return end
-        if not ShowNames then
-            ShowNames = true
-            NetCheck2 = true
-            Ascend.Functions.Notify(Lang:t('success.names_activated'), 'success')
-        else
-            ShowNames = false
-            Ascend.Functions.Notify(Lang:t('error.names_deactivated'), 'error')
-        end
+        ToggleNames()
     end)
 end)
 
 RegisterNetEvent('ascend-admin:client:Show', function(players)
-    Ascend.Functions.TriggerCallback('ascend-admin:isAdmin', function(isAdmin)
-        if not isAdmin then return end
+    if NetCheck1 or NetCheck2 then -- the server only answers staff
         for _, player in pairs(players) do
             local playeridx = GetPlayerFromServerId(player.id)
+            if playeridx == -1 then goto continue end -- too far away, the game does not have their ped
+
             local ped = GetPlayerPed(playeridx)
             local blip = GetBlipFromEntity(ped)
             local name = 'ID: ' .. player.id .. ' | ' .. player.name
@@ -57,7 +62,7 @@ RegisterNetEvent('ascend-admin:client:Show', function(players)
             SetMpGamerTagAlpha(Tag, 6, 255)       -- Sets "MP_TAG_PASSIVE_MODE" bar alpha to 100%
             SetMpGamerTagHealthBarColour(Tag, 25) --https://wiki.rage.mp/index.php?title=Fonts_and_Colors
 
-            if ShowNames then
+            if Toggles.nametags then
                 SetMpGamerTagVisibility(Tag, 0, true)     -- Activates the player ID Char name and FiveM name
                 SetMpGamerTagVisibility(Tag, 2, true)     -- Activates the health (and armor if they have it on) bar below the player names
                 if NetworkIsPlayerTalking(playeridx) then
@@ -80,7 +85,7 @@ RegisterNetEvent('ascend-admin:client:Show', function(players)
             end
 
             -- Blips Logic
-            if ShowBlips then
+            if Toggles.blips then
                 if not DoesBlipExist(blip) then
                     blip = AddBlipForEntity(ped)
                     SetBlipSprite(blip, 1)
@@ -233,6 +238,8 @@ RegisterNetEvent('ascend-admin:client:Show', function(players)
                 RemoveBlip(blip)
                 NetCheck1 = false
             end
+
+            ::continue::
         end
-    end)
+    end
 end)

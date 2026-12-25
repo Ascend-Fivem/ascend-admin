@@ -187,7 +187,7 @@ end
 StopNoClip = function()
     FreezeEntityPosition(NoClipEntity, false)
     SetEntityCollision(NoClipEntity, true, true)
-    SetEntityVisible(NoClipEntity, true, false)
+    SetEntityVisible(NoClipEntity, NoClipEntity ~= PlayerPed or not Toggles.invisible, false)
     SetLocalPlayerVisibleLocally(true)
     ResetEntityAlpha(NoClipEntity)
     ResetEntityAlpha(PlayerPed)
@@ -222,7 +222,10 @@ StopNoClip = function()
 end
 
 ToggleNoClip = function(state)
+    if IsSpectating() then return end
+
     IsNoClipping      = state or not IsNoClipping
+    SetToggle('noclip', IsNoClipping)
     PlayerPed         = PlayerPedId()
     PlayerIsInVehicle = IsPedInAnyVehicle(PlayerPed, false)
     if PlayerIsInVehicle ~= 0 and IsPedDrivingVehicle(PlayerPed, GetVehiclePedIsIn(PlayerPed, false)) then

@@ -401,29 +401,13 @@ menu2_admin_revive:On('select', function(_)
 end)
 
 -- Invisible
-local invisible = false
 menu2_admin_invisible:On('change', function(_, _, _)
-    if not invisible then
-        invisible = true
-        SetEntityVisible(PlayerPedId(), false, 0)
-    else
-        invisible = false
-        SetEntityVisible(PlayerPedId(), true, 0)
-    end
+    ToggleInvisible()
 end)
 
 -- Godmode
-local godmode = false
 menu2_admin_god_mode:On('change', function(_, _, _)
-    godmode = not godmode
-
-    if godmode then
-        while godmode do
-            Wait(0)
-            SetPlayerInvincible(PlayerId(), true)
-        end
-        SetPlayerInvincible(PlayerId(), false)
-    end
+    ToggleGodmode()
 end)
 
 -- Weapons list

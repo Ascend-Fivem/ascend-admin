@@ -14,36 +14,142 @@ local blockedPeds = {
     'ig_car3guy1_m',
 }
 
-local lastSpectateCoord = nil
-local isSpectating = false
+---@class SpectateSession
+---@field target integer server id
+---@field name string
+---@field from vector3 where you go back to
+---@field stopped boolean?
+
+---@type SpectateSession?
+local spectating = nil
+
+-- Spectating
+
+function IsSpectating()
+    return spectating ~= nil
+end
+
+---@return string? name
+function GetSpectatedName()
+    return spectating and spectating.name
+end
+
+---@return integer? ped nil when they are too far away for the game to know them
+local function getPedOf(serverId)
+    local player = GetPlayerFromServerId(serverId)
+    if player == -1 then return nil end
+
+    local ped = GetPlayerPed(player)
+    return ped ~= 0 and ped or nil
+end
+
+local function setHidden(ped, hidden)
+    FreezeEntityPosition(ped, hidden)
+    SetEntityCollision(ped, not hidden, true)
+    SetEntityInvincible(ped, hidden)
+    SetEntityVisible(ped, not hidden and not Toggles.invisible, false)
+    NetworkSetEntityInvisibleToNetwork(ped, hidden)
+end
+
+---Your own ped stays out of sight below the player, or the game stops sending you what happens around them
+local function follow(ped, targetCoords)
+    SetEntityCoordsNoOffset(ped, targetCoords.x, targetCoords.y, targetCoords.z - 10.0, false, false, false)
+end
+
+function StopSpectating()
+    local session = spectating
+    if not session or session.stopped then return end
+    session.stopped = true
+
+    DoScreenFadeOut(250)
+    Wait(250)
+    if spectating ~= session then return end -- already watching someone else
+
+    local ped = PlayerPedId()
+    NetworkSetInSpectatorMode(false, ped)
+    TriggerServerEvent('ascend-admin:server:stoppedSpectating')
+    SetEntityCoordsNoOffset(ped, session.from.x, session.from.y, session.from.z, false, false, false)
+
+    local giveUpAt = GetGameTimer() + 5000
+    while spectating == session and not HasCollisionLoadedAroundEntity(ped) and GetGameTimer() < giveUpAt do
+        Wait(50)
+    end
+    if spectating ~= session then return end
+
+    spectating = nil
+    setHidden(ped, false)
+    DoScreenFadeIn(500)
+    SendNUIMessage({ action = 'spectating', data = {} })
+end
+
+---@param target integer server id
+---@param coords vector3 where they are now
+---@return string? problem
+function StartSpectating(target, coords)
+    if target == GetPlayerServerId(PlayerId()) then return 'You cannot spectate yourself.' end
+    if Toggles.noclip then ToggleNoClip() end
+
+    local ped = PlayerPedId()
+    local session = { target = target, name = ('ID %s'):format(target), from = spectating and spectating.from or GetEntityCoords(ped) }
+    if spectating then NetworkSetInSpectatorMode(false, ped) end
+    spectating = session
+
+    DoScreenFadeOut(250)
+    Wait(250)
+    if spectating ~= session then return end
+
+    setHidden(ped, true)
+    follow(ped, coords)
+
+    local giveUpAt = GetGameTimer() + 5000
+    while spectating == session and not getPedOf(target) and GetGameTimer() < giveUpAt do
+        Wait(100)
+    end
+    if spectating ~= session or session.stopped then return end
+
+    local targetPed = getPedOf(target)
+    if not targetPed then
+        StopSpectating()
+        return 'The game could not load that player. Try again.'
+    end
+
+    session.name = GetPlayerName(GetPlayerFromServerId(target))
+    NetworkSetInSpectatorMode(true, targetPed)
+    DoScreenFadeIn(500)
+    SendNUIMessage({ action = 'spectating', data = { name = session.name } })
+
+    CreateThread(function()
+        while spectating == session and not session.stopped do
+            targetPed = getPedOf(target)
+            if not targetPed then
+                Ascend.Functions.Notify(('%s left or went too far away'):format(session.name), 'error')
+                return StopSpectating()
+            end
+
+            setHidden(ped, true)
+            follow(ped, GetEntityCoords(targetPed))
+            Wait(500)
+        end
+    end)
+end
+
+AddEventHandler('onResourceStop', function(resourceName)
+    if resourceName ~= GetCurrentResourceName() or not spectating then return end
+
+    local ped = PlayerPedId()
+    NetworkSetInSpectatorMode(false, ped)
+    SetEntityCoordsNoOffset(ped, spectating.from.x, spectating.from.y, spectating.from.z, false, false, false)
+    setHidden(ped, false)
+    DoScreenFadeIn(0)
+end)
 
 -- Events
 
-RegisterNetEvent('ascend-admin:client:spectate', function(targetPed)
-    Ascend.Functions.TriggerCallback('ascend-admin:isAdmin', function(isAdmin)
-        if not isAdmin then return end
-        local myPed = PlayerPedId()
-        local targetplayer = GetPlayerFromServerId(targetPed)
-        local target = GetPlayerPed(targetplayer)
-        if not isSpectating then
-            isSpectating = true
-            SetEntityVisible(myPed, false)                  -- Set invisible
-            SetEntityCollision(myPed, false, false)         -- Set collision
-            SetEntityInvincible(myPed, true)                -- Set invincible
-            NetworkSetEntityInvisibleToNetwork(myPed, true) -- Set invisibility
-            lastSpectateCoord = GetEntityCoords(myPed)      -- save my last coords
-            NetworkSetInSpectatorMode(true, target)         -- Enter Spectate Mode
-        else
-            isSpectating = false
-            NetworkSetInSpectatorMode(false, target)         -- Remove From Spectate Mode
-            NetworkSetEntityInvisibleToNetwork(myPed, false) -- Set Visible
-            SetEntityCollision(myPed, true, true)            -- Set collision
-            SetEntityCoords(myPed, lastSpectateCoord)        -- Return Me To My Coords
-            SetEntityVisible(myPed, true)                    -- Remove invisible
-            SetEntityInvincible(myPed, false)                -- Remove godmode
-            lastSpectateCoord = nil                          -- Reset Last Saved Coords
-        end
-    end)
+RegisterNetEvent('ascend-admin:client:spectate', function(target, coords)
+    if spectating then return StopSpectating() end
+
+    local problem = StartSpectating(target, coords)
+    if problem then Ascend.Functions.Notify(problem, 'error') end
 end)
 
 RegisterNetEvent('ascend-admin:client:SendReport', function(name, src, msg)

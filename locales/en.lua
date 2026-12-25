@@ -258,6 +258,7 @@ local Translations = {
         save_vehicle_garage = 'Save Vehicle To Your Garage (Admin Only)',
         make_announcement = 'Make An Announcement (Admin Only)',
         open_admin = 'Open Admin Menu (Admin Only)',
+        open_admin_old = 'Open Old Admin Menu (Admin Only)',
         staffchat_message = 'Send A Message To All Staff (Admin Only)',
         nui_focus = 'Give A Player NUI Focus (Admin Only)',
         warn_a_player = 'Warn A Player (Admin Only)',

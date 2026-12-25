@@ -1,0 +1,112 @@
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Colour tokens, as "red green blue". Change them here and every view follows. */
+:root {
+  --canvas: 10 10 12; /* #0A0A0C window background */
+  --card: 18 18 22; /* #121216 panels, inputs */
+  --raised: 26 26 32; /* #1A1A20 hover and active */
+  --line: 38 38 46; /* #26262E 1px borders */
+  --edge: 58 58 70; /* #3A3A46 borders of controls, scrollbars */
+  --ink: 237 237 240; /* main text */
+  --soft: 184 184 194; /* secondary text */
+  --mute: 142 142 154; /* labels, hints */
+  --accent: 220 38 38; /* #DC2626 primary buttons, active marks */
+  --accent-bright: 239 68 68; /* #EF4444 chart line, lit indicators */
+  --accent-muted: 153 27 27; /* #991B1B quiet red borders and fills */
+  --accent-ink: 248 113 113; /* red text, light enough to read on black */
+  --good: 52 211 153;
+  --warn: 245 158 11;
+}
+
+@layer base {
+  /* Everything is sized in rem: 16px at 1080p, growing with the screen up to 4K. */
+  html {
+    font-size: clamp(14px, min(1.4815vh, 0.8333vw), 40px);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+  }
+
+  /* While picking a door in the world. Everything stays loaded, so the form is still filled in afterwards. */
+  body.aiming #root {
+    display: none;
+  }
+
+  body {
+    @apply select-none font-sans text-body text-ink antialiased;
+  }
+
+  input,
+  select,
+  textarea {
+    color-scheme: dark;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [tabindex] {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/70;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: rgb(var(--accent-muted));
+  }
+
+  ::-webkit-scrollbar {
+    width: 0.375rem;
+    height: 0.375rem;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 1rem;
+    background: rgb(var(--accent-muted) / 0.7);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--accent));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* A scrolling page whose scrollbar sits in the margin, so its content keeps the full width. */
+  .scroll-page {
+    min-height: 0;
+    flex: 1;
+    margin-right: -0.75rem;
+    padding-right: 0.375rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .control {
+    @apply h-9 w-full rounded-lg border border-edge/70 bg-card px-3 text-body text-ink transition-colors placeholder:text-mute hover:border-edge focus:border-accent-bright/70;
+  }
+}

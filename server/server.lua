@@ -1,5 +1,5 @@
 -- Variables
-local Ascend = exports['ascend-base']:GetCoreObject({ 'Functions', 'Commands' })
+local Ascend = exports['ascend-base']:GetCoreObject({ 'Functions', 'Commands', 'Config' })
 local sharedWeapons = exports['ascend-base']:GetShared('Weapons')
 local frozen = false
 local permissions = {
@@ -18,9 +18,14 @@ local permissions = {
     ['clothing'] = 'admin'
 }
 
+---Name and position of everyone, so only for staff
+local function isStaff(src)
+    return Ascend.Functions.HasPermission(src, { 'admin', PanelConfig.open }) or IsPlayerAceAllowed(src, 'command')
+end
+
 function GetascendPlayers()
     local playerReturn = {}
-    local players = Ascend.Functions.GetascendPlayers()
+    local players = Ascend.Functions.GetQBPlayers()
 
     for id, player in pairs(players) do
         local playerPed = GetPlayerPed(id)
@@ -44,7 +49,9 @@ Ascend.Functions.CreateCallback('test:getdealers', function(_, cb)
 end)
 
 -- Get Players
-Ascend.Functions.CreateCallback('test:getplayers', function(_, cb) -- WORKS
+Ascend.Functions.CreateCallback('test:getplayers', function(src, cb) -- WORKS
+    if not isStaff(src) then return cb({}) end
+
     local players = GetascendPlayers()
     cb(players)
 end)
@@ -87,6 +94,8 @@ end
 -- Events
 RegisterNetEvent('ascend-admin:server:GetPlayersForBlips', function()
     local src = source
+    if not isStaff(src) then return end
+
     local players = GetascendPlayers()
     TriggerClientEvent('ascend-admin:client:Show', src, players)
 end)
@@ -344,6 +353,11 @@ Ascend.Commands.Add('announce', Lang:t('commands.make_announcement'), {}, false,
 end, 'admin')
 
 Ascend.Commands.Add('admin', Lang:t('commands.open_admin'), {}, false, function(source, _)
+    OpenPanel(source)
+end, PanelConfig.open)
+
+-- The menu from before the panel. It still has weather, time, dealers, the vehicle spawner and the developer tools.
+Ascend.Commands.Add('adminold', Lang:t('commands.open_admin_old'), {}, false, function(source, _)
     TriggerClientEvent('ascend-admin:client:openMenu', source)
 end, 'admin')
 
@@ -352,6 +366,7 @@ Ascend.Commands.Add('report', Lang:t('info.admin_report'), { { name = 'message',
     local msg = table.concat(args, ' ')
     local Player = exports['ascend-base']:GetPlayer(source)
     TriggerClientEvent('ascend-admin:client:SendReport', -1, GetPlayerName(src), src, msg)
+    AlertStaff('report', ('Report from %s (%s)'):format(GetPlayerName(src), src), msg)
     TriggerEvent('ascend-log:server:CreateLog', 'report', 'Report', 'green', '**' .. GetPlayerName(source) .. '** (CitizenID: ' .. Player.PlayerData.citizenid .. ' | ID: ' .. source .. ') **Report:** ' .. msg, false)
 end)
 
@@ -399,6 +414,7 @@ Ascend.Commands.Add('warn', Lang:t('commands.warn_a_player'), { { name = 'ID', h
             msg,
             warnId
         })
+        AlertStaff('warning', ('%s was warned by %s'):format(GetPlayerName(targetPlayer.PlayerData.source), GetPlayerName(source)), msg)
     else
         TriggerClientEvent('Ascend:Notify', source, Lang:t('error.not_online'), 'error')
     end
